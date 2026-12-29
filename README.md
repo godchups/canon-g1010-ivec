@@ -177,6 +177,43 @@ driver for the whole group (`CNIJ466.ppd`, db `cnb_4660.tbl`, capability table
 If you try it on another model, `sudo g1010 status` first: `status=idle` with a clean
 `GetStatusResponse` means the control channel works.
 
+## C port (`src/`)
+
+A zero-dependency C11 port of every script in `tools/` lives alongside them in `src/`.
+Build with a C compiler, `make`, and POSIX (`usbreset` builds on Linux only):
+
+```sh
+make
+sudo make install      # optional, to /usr/local/bin
+```
+
+| Original (`tools/`) | C binary |
+|---|---|
+| `g1010.py` | `g1010` |
+| `canon-maint` | `canon-maint` |
+| `usbreset.py` | `usbreset` |
+| `testpage.py` | `testpage [out.ps \| -]` |
+| `augment_gutenprint_ppd.py` | `ppd-tool augment PPD` |
+| `fix_print_quality.py` | `ppd-tool quality PPD` |
+| `fix_gutenprint_margins.py` | `ppd-tool margins PPD data/g1010-tables.json` |
+| `canon-mac-labels` | `ppd-tool mac-labels [QUEUE]` |
+| `make_profile.py` | `profile-tool make data/g1010-tables.json "DEVICE_ID" OUT.json` |
+| `add_model.py` | `profile-tool add MODELS.json MODEL.json` |
+
+Notable fixes in the C port relative to `tools/`:
+
+* `g1010`: rejects unknown arguments/ink groups (instead of defaulting to `all`), rejects
+  ink groups on non-cleaning commands and `--yes` on non-`flush` commands, honors
+  `G1010_DEV`, and times out writes after 30 s.
+* `canon-maint`: exits non-zero on an unknown ink group (the shell script sent an empty
+  group because `die` ran in a subshell).
+* `ppd-tool`: never overwrites an existing backup (`O_CREAT | O_EXCL`); `quality` fails if
+  no `*OpenUI *PageSize` line is present.
+* `profile-tool make`: writes `protocol: 1` and `datetime: false`, matching
+  `data/g1010-model.json`.
+
+---
+
 ## Credits
 
 * [`canon-universal-driver`](https://github.com/noble6/canon-universal-driver) — the IVEC
