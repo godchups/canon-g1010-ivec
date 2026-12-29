@@ -1,5 +1,5 @@
 /*
- * g1010 - Canon PIXMA G1010 maintenance driver (IVEC), C port of tools/g1010.py.
+ * g1010 - Canon PIXMA G1010 maintenance driver (IVEC).
  * jobID 00000002 is accepted; 00000001 is silently ignored.
  */
 #define _DEFAULT_SOURCE

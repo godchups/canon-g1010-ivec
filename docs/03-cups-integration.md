@@ -25,10 +25,10 @@ The printer needs different things for different jobs, and one PPD can do both:
 | printing | `application/vnd.cups-raster` | `rastertogutenprint.5.3` | only Gutenprint emits BJRaster3 |
 | maintenance | `application/vnd.cups-command` | `cmdtocanonivec` | only IVEC reaches the firmware |
 
-`tools/augment_gutenprint_ppd.py` edits the existing PPD in place:
+`./ppd-tool augment` edits the existing PPD in place:
 
 ```sh
-sudo python3 tools/augment_gutenprint_ppd.py /etc/cups/ppd/YOUR_QUEUE.ppd
+sudo ./ppd-tool augment /etc/cups/ppd/YOUR_QUEUE.ppd
 sudo systemctl restart cups
 ```
 
@@ -196,7 +196,7 @@ BrowseLocalProtocols dnssd
 ```
 
 Server queue (Gutenprint PPD, raster left alone, IVEC bolted on by
-`tools/augment_gutenprint_ppd.py`):
+`./ppd-tool augment`):
 
 ```
 *cupsFilter:          "application/vnd.cups-raster 100 rastertogutenprint.5.3"
@@ -240,12 +240,12 @@ shrinks content to fit, and anything within ~3–5 mm of the edge is silently cl
 by the printer. This shows up as lost footers, cut-off borders, and photos with an
 uneven white edge that varies between jobs.
 
-`tools/fix_gutenprint_margins.py` replaces those boxes with Canon's real ones,
+`./ppd-tool margins` replaces those boxes with Canon's real ones,
 matched by sheet dimensions, and applies the PPD's own `*HWMargins` insets
 (`9.64 14.17 9.64 8.50`) to sizes Canon does not list:
 
 ```sh
-sudo python3 tools/fix_gutenprint_margins.py \
+sudo ./ppd-tool margins \
     /etc/cups/ppd/YOUR_QUEUE.ppd data/g1010-tables.json
 sudo systemctl restart cups
 ```
@@ -282,7 +282,7 @@ The Gutenprint PPD contains no `*cupsPrintQuality` option, so CUPS synthesises
 macOS/iOS client, which exposes nothing but that enum, therefore has no working
 way to raise quality — "High" is decorative.
 
-`tools/fix_print_quality.py` adds the ladder explicitly:
+`./ppd-tool quality` adds the ladder explicitly:
 
 ```
 *OpenUI *cupsPrintQuality/Print Quality: PickOne
@@ -294,7 +294,7 @@ way to raise quality — "High" is decorative.
 ```
 
 ```sh
-sudo python3 tools/fix_print_quality.py /etc/cups/ppd/YOUR_QUEUE.ppd
+sudo ./ppd-tool quality /etc/cups/ppd/YOUR_QUEUE.ppd
 sudo systemctl restart cups
 ```
 
@@ -348,10 +348,10 @@ Apple's own AirPrint PPDs carry them (`*OpenUI *cupsPrintQuality/Quality:`), and
 PPD option with no `/Label` is invisible in the macOS print dialog even though it is
 valid and functional.
 
-`tools/canon-mac-labels` adds the labels to the client PPD and restarts cupsd:
+`./ppd-tool mac-labels` adds the labels to the client PPD and restarts cupsd:
 
 ```sh
-sudo tools/canon-mac-labels Canon_G1010
+sudo ./ppd-tool mac-labels Canon_G1010
 ```
 
 Re-run it after every `lpadmin -x` + `-m everywhere`, since that regenerates the PPD

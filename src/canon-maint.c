@@ -1,4 +1,4 @@
-/* canon-maint - G1010 maintenance through a CUPS server (C port of the shell script).
+/* canon-maint - G1010 maintenance through a CUPS server.
  * CANON_SERVER, CANON_QUEUE and CANON_YES override the defaults. */
 #define _DEFAULT_SOURCE
 #include <stdio.h>

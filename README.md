@@ -56,12 +56,19 @@ Full detail: [`docs/01-protocol-findings.md`](docs/01-protocol-findings.md) ·
 
 ## Quick start: get the maintenance suite working
 
+Build the zero-dependency C11 tools first (`usbreset` builds on Linux only):
+
+```sh
+make
+sudo make install      # optional, to /usr/local/bin
+```
+
 ### Option A — one queue, Gutenprint for printing, IVEC for maintenance (recommended)
 
 Keep the queue you already have and give it a working command filter:
 
 ```sh
-sudo python3 tools/augment_gutenprint_ppd.py /etc/cups/ppd/YOUR_QUEUE.ppd
+sudo ./ppd-tool augment /etc/cups/ppd/YOUR_QUEUE.ppd
 sudo systemctl restart cups
 ```
 
@@ -89,7 +96,7 @@ works perfectly over the stock `usb` backend.
 
 ### Option B — no CUPS, direct to the device
 
-`tools/g1010.py` talks to `/dev/usb/lp0` itself, needs no driver, and reports status while
+`./g1010` talks to `/dev/usb/lp0` itself, needs no driver, and reports status while
 it runs:
 
 ```sh
@@ -101,7 +108,7 @@ sudo g1010 flush --yes          # ink flush, ~9 min
 
 ### Option C — canonctl's own queue
 
-`tools/make_profile.py` + `data/g1010-model.json` add a real `G1010 series` profile to
+`./profile-tool` + `data/g1010-model.json` add a real `G1010 series` profile to
 `canon-universal-driver`. Note that the IVEC print path **does not work on this model**
 (`rastertocanonivec` emits PWG Raster, which the G1010 drops) — so use the queue only for
 maintenance, or prefer Option A.
@@ -143,7 +150,7 @@ If a job is interrupted mid-way the printer can sit in `processing` forever, and
 is not delivered either. The only recovery is a USB port reset:
 
 ```sh
-sudo python3 tools/usbreset.py       # unbind usblp, USBDEVFS_RESET, rebind
+sudo ./usbreset                    # unbind usblp, USBDEVFS_RESET, rebind
 ```
 
 This resets the USB port — equivalent to replugging the cable. It is safe.
@@ -155,12 +162,12 @@ Gutenprint-era recipes and `canon-universal-driver`'s BJL path do this.
 
 ## Test page
 
-`tools/testpage.py` generates a PostScript page for comparing drivers or checking a head:
+`./testpage` generates a PostScript page for comparing drivers or checking a head:
 fine-text ladder (4-11 pt), hairlines 0.1-1.0 pt, 21-step greyscale, CMY ramps, solid
 density patches and a 0.5 mm grid.
 
 ```sh
-python3 tools/testpage.py > /tmp/q.ps
+./testpage /tmp/q.ps
 lp -d YOUR_QUEUE -o PageSize=A4 /tmp/q.ps
 ```
 
@@ -177,40 +184,24 @@ driver for the whole group (`CNIJ466.ppd`, db `cnb_4660.tbl`, capability table
 If you try it on another model, `sudo g1010 status` first: `status=idle` with a clean
 `GetStatusResponse` means the control channel works.
 
-## C port (`src/`)
+## Tools (`src/`)
 
-A zero-dependency C11 port of every script in `tools/` lives alongside them in `src/`.
-Build with a C compiler, `make`, and POSIX (`usbreset` builds on Linux only):
+All tools are zero-dependency C11 programs in `src/`. Build with a C compiler, `make`,
+and POSIX (`usbreset` builds on Linux only):
 
 ```sh
 make
 sudo make install      # optional, to /usr/local/bin
 ```
 
-| Original (`tools/`) | C binary |
+| Binary | Usage |
 |---|---|
-| `g1010.py` | `g1010` |
-| `canon-maint` | `canon-maint` |
-| `usbreset.py` | `usbreset` |
-| `testpage.py` | `testpage [out.ps \| -]` |
-| `augment_gutenprint_ppd.py` | `ppd-tool augment PPD` |
-| `fix_print_quality.py` | `ppd-tool quality PPD` |
-| `fix_gutenprint_margins.py` | `ppd-tool margins PPD data/g1010-tables.json` |
-| `canon-mac-labels` | `ppd-tool mac-labels [QUEUE]` |
-| `make_profile.py` | `profile-tool make data/g1010-tables.json "DEVICE_ID" OUT.json` |
-| `add_model.py` | `profile-tool add MODELS.json MODEL.json` |
-
-Notable fixes in the C port relative to `tools/`:
-
-* `g1010`: rejects unknown arguments/ink groups (instead of defaulting to `all`), rejects
-  ink groups on non-cleaning commands and `--yes` on non-`flush` commands, honors
-  `G1010_DEV`, and times out writes after 30 s.
-* `canon-maint`: exits non-zero on an unknown ink group (the shell script sent an empty
-  group because `die` ran in a subshell).
-* `ppd-tool`: never overwrites an existing backup (`O_CREAT | O_EXCL`); `quality` fails if
-  no `*OpenUI *PageSize` line is present.
-* `profile-tool make`: writes `protocol: 1` and `datetime: false`, matching
-  `data/g1010-model.json`.
+| `g1010` | Direct IVEC maintenance over `/dev/usb/lp0` (`G1010_DEV` overrides; 30 s write timeout) |
+| `canon-maint` | Remote G1010 maintenance through a CUPS server |
+| `usbreset` | Unbind `usblp`, `USBDEVFS_RESET`, rebind (Linux only) |
+| `testpage` | `testpage [out.ps \| -]` — PostScript quality test page |
+| `ppd-tool` | `ppd-tool augment PPD \| quality PPD \| margins PPD data/g1010-tables.json \| mac-labels [QUEUE]` |
+| `profile-tool` | `profile-tool make data/g1010-tables.json "DEVICE_ID" OUT.json \| add MODELS.json MODEL.json` |
 
 ---
 

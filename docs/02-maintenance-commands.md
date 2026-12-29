@@ -36,7 +36,7 @@ Anything that returns in under a few seconds did not happen.
 
 **Caveat on `CancelJob`:** it is only delivered while the printer is in a normal job state.
 Once a job is parked (`status=stopped`, or wedged by an unbalanced `ModeShift`), only a USB
-port reset helps. See `tools/usbreset.py`.
+port reset helps. See `src/usbreset.c` (`./usbreset`).
 
 ---
 
@@ -99,7 +99,7 @@ payload (`CIJUtilityPlatenCleaning` selects a `PD*.utl` stream) rather than an `
 CUPS reports success for jobs the printer silently drops, so exit status proves nothing. Three
 things that do work:
 
-1. **Watch the status.** `tools/g1010.py status` while a job runs; the printer should go
+1. **Watch the status.** `g1010 status` while a job runs; the printer should go
    `idle → processing → idle`. A deep clean that takes 3 seconds did nothing.
 2. **Look for `<ivec:maintenance_operation>`.** While running, `GetStatus` reports
    `<ivec:jobinfo jobID="00000002"><ivec:maintenance_operation>Cleaning</...>`.

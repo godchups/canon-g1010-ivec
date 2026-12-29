@@ -2,7 +2,7 @@
 
 All of this was measured on a **Canon PIXMA G1010**, USB `04a9:183c`, firmware `VER:1.050`.
 
-Method: read and write `/dev/usb/lp0` directly (see `tools/g1010.py` for the plumbing). The
+Method: read and write `/dev/usb/lp0` directly (see `src/g1010.c` for the plumbing). The
 printer answers **every** bulk-IN read with a complete `GetStatusResponse` document, so a
 request/response loop is easy: write a command on the OUT endpoint, read status back. No
 sniffing or firmware analysis was needed.
@@ -150,7 +150,7 @@ ioctl(/dev/bus/usb/BBB/DDD, USBDEVFS_RESET)      # 0x5514
 echo -n 1-2:1.0 > /sys/bus/usb/drivers/usblp/bind
 ```
 
-`tools/usbreset.py` does this. Canon's own driver pairs the two shifts
+`./usbreset` (`src/usbreset.c`) does this. Canon's own driver pairs the two shifts
 (`cijJobManagerModeShift_1`, `cijJobManagerModeShift_2`), which is the hint that a shift back
 is required. `patches/0001-leave-bjl-control-mode.patch` adds it to
 `canon-universal-driver`.
